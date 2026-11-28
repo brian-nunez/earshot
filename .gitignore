@@ -1,0 +1,26 @@
+# Build and tool output
+/.tools/
+/vendor/
+coverage*.out
+coverage.html
+/bin/
+
+# Generated gomobile artifacts
+/platform/android/bridge/libs/*.aar
+/platform/android/bridge/libs/*-sources.jar
+/platform/apple/Frameworks/
+
+# Native build output
+/platform/apple/.build/
+/platform/apple/.swiftpm/
+/platform/android/.gradle/
+/platform/android/**/build/
+/platform/android/local.properties
+.kotlin/
+
+# Editors and personal workspaces
+go.work
+go.work.sum
+.idea/
+.vscode/
+.DS_Store
