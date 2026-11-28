@@ -1,0 +1,6 @@
+# Overlay for modernc.org/libc, applied with go build -overlay by
+# scripts/go-overlay.sh. Each line: <action> <file in the libc module> <sha256 of the original or ->
+module modernc.org/libc v1.80.1
+replace syscall_musl.go 20599ae6a0036b36e28b6794aa32321ffea6aa2fd88775d1b7d7ff32afd25b07
+add zz_earshot_at_syscall_amd64.go -
+add zz_earshot_at_syscall_other.go -

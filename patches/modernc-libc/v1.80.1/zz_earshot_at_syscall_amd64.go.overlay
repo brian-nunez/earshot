@@ -1,0 +1,47 @@
+// Copyright 2024 The Libc Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+//go:build linux && amd64
+
+package libc // import "modernc.org/libc"
+
+import "golang.org/x/sys/unix"
+
+// atSyscall6 issues the *at form of the legacy path syscalls that musl's
+// x86_64 code paths use. Android's app seccomp filter on x86_64 kills a
+// process that calls open, stat, lstat, access, and their relatives, and
+// allows only the *at forms that bionic uses. Every remapped call has the
+// same meaning with AT_FDCWD.
+func atSyscall6(n, a, b, c, d, e, f uintptr) (uintptr, uintptr, unix.Errno) {
+	const cwd = ^uintptr(99) // AT_FDCWD (-100)
+	switch n {
+	case unix.SYS_OPEN:
+		return unix.Syscall6(unix.SYS_OPENAT, cwd, a, b, c, 0, 0)
+	case unix.SYS_STAT:
+		return unix.Syscall6(unix.SYS_NEWFSTATAT, cwd, a, b, 0, 0, 0)
+	case unix.SYS_LSTAT:
+		return unix.Syscall6(unix.SYS_NEWFSTATAT, cwd, a, b, unix.AT_SYMLINK_NOFOLLOW, 0, 0)
+	case unix.SYS_ACCESS:
+		return unix.Syscall6(unix.SYS_FACCESSAT, cwd, a, b, 0, 0, 0)
+	case unix.SYS_MKDIR:
+		return unix.Syscall6(unix.SYS_MKDIRAT, cwd, a, b, 0, 0, 0)
+	case unix.SYS_RMDIR:
+		return unix.Syscall6(unix.SYS_UNLINKAT, cwd, a, unix.AT_REMOVEDIR, 0, 0, 0)
+	case unix.SYS_UNLINK:
+		return unix.Syscall6(unix.SYS_UNLINKAT, cwd, a, 0, 0, 0, 0)
+	case unix.SYS_RENAME:
+		return unix.Syscall6(unix.SYS_RENAMEAT, cwd, a, cwd, b, 0, 0)
+	case unix.SYS_READLINK:
+		return unix.Syscall6(unix.SYS_READLINKAT, cwd, a, b, c, 0, 0)
+	case unix.SYS_CHMOD:
+		return unix.Syscall6(unix.SYS_FCHMODAT, cwd, a, b, 0, 0, 0)
+	case unix.SYS_PIPE:
+		return unix.Syscall6(unix.SYS_PIPE2, a, 0, 0, 0, 0, 0)
+	case unix.SYS_LINK:
+		return unix.Syscall6(unix.SYS_LINKAT, cwd, a, cwd, b, 0, 0)
+	case unix.SYS_SYMLINK:
+		return unix.Syscall6(unix.SYS_SYMLINKAT, a, cwd, b, 0, 0, 0)
+	}
+	return unix.Syscall6(n, a, b, c, d, e, f)
+}

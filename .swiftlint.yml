@@ -1,0 +1,151 @@
+# SwiftLint configuration for the Apple bridge package. Run it from the
+# repository root through `make -C platform/apple lint`, which pins the
+# version with scripts/tools.sh and passes --strict, so every warning fails.
+#
+# swift-format owns layout. Rules that only restate or contradict formatting
+# stay off here so the two tools never disagree.
+
+included:
+  - platform/apple
+
+excluded:
+  - platform/apple/.build
+  - platform/apple/.swiftpm
+  - platform/apple/Frameworks
+
+opt_in_rules:
+  - array_init
+  - closure_body_length
+  - collection_alignment
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - convenience_type
+  - discarded_notification_center_observer
+  - discouraged_assert
+  - discouraged_none_name
+  - discouraged_object_literal
+  - discouraged_optional_boolean
+  - empty_collection_literal
+  - empty_count
+  - empty_string
+  - enum_case_associated_values_count
+  - expiring_todo
+  - explicit_init
+  - fallthrough
+  - fatal_error_message
+  - file_name_no_space
+  - first_where
+  - flatmap_over_map_reduce
+  - force_unwrapping
+  - identical_operands
+  - implicitly_unwrapped_optional
+  - incompatible_concurrency_annotation
+  - joined_default_parameter
+  - last_where
+  - legacy_multiple
+  - legacy_objc_type
+  - local_doc_comment
+  - lower_acl_than_parent
+  - missing_docs
+  - modifier_order
+  - no_extension_access_modifier
+  - nslocalizedstring_key
+  - operator_usage_whitespace
+  - overridden_super_call
+  - override_in_extension
+  - prefer_key_path
+  - prefer_self_in_static_references
+  - prefer_self_type_over_type_of_self
+  - prefer_zero_over_explicit_init
+  - private_subject
+  - prohibited_super_call
+  - raw_value_for_camel_cased_codable_enum
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - reduce_into
+  - return_value_from_void_function
+  - shorthand_optional_binding
+  - sorted_first_last
+  - static_operator
+  - strict_fileprivate
+  - toggle_bool
+  - unavailable_function
+  - unhandled_throwing_task
+  - unneeded_parentheses_in_closure_argument
+  - unowned_variable_capture
+  - untyped_error_in_catch
+  - yoda_condition
+
+disabled_rules:
+  # swift-format owns layout, line length, and trailing commas. Its
+  # UseLetInEveryBoundCaseVariable rule replaces pattern_matching_keywords,
+  # which demands the opposite spelling.
+  - line_length
+  - opening_brace
+  - trailing_comma
+  - vertical_parameter_alignment
+  - statement_position
+
+# Analyzer rules run under `swiftlint analyze` with a compiler log, which
+# needs a full build. They are listed so the macOS CI job can enable them.
+analyzer_rules:
+  - unused_declaration
+  - unused_import
+
+force_cast: error
+force_try: error
+force_unwrapping: error
+implicitly_unwrapped_optional: error
+
+missing_docs:
+  warning: [open, public]
+
+identifier_name:
+  excluded: [id]
+
+type_body_length:
+  warning: 250
+  error: 400
+
+file_length:
+  warning: 400
+  error: 600
+
+function_body_length:
+  warning: 50
+  error: 80
+
+cyclomatic_complexity:
+  warning: 10
+  error: 15
+
+nesting:
+  type_level: 2
+
+# Custom rules need SourceKit. On macOS SwiftLint finds it in Xcode. On
+# Linux scripts/tools.sh runs the dynamic SwiftLint binary inside the pinned
+# Swift image, which provides SourceKit, so every custom rule runs there too.
+# Tests/ArchitectureTests enforces the same rules as a second check.
+custom_rules:
+  generated_module_confined:
+    name: "Generated module confined"
+    message: "Only Sources/EarshotGoBinding may import the gomobile module Earshot."
+    regex: '^\s*(?:@\w+\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?Earshot\b(?!Bridge|GoBinding)'
+    excluded: '/Sources/EarshotGoBinding/'
+    severity: error
+  no_logging_in_sources:
+    name: "No console output in library code"
+    message: "Library code reports through return values, errors, and events. Remove print, debugPrint, dump, and NSLog."
+    regex: '\b(?:print|debugPrint|dump|NSLog)\('
+    included: '/platform/apple/Sources/'
+    match_kinds: [identifier]
+    severity: error
+  no_crash_in_sources:
+    name: "No deliberate crashes in library code"
+    message: "Throw a BridgeError instead of crashing."
+    regex: '\b(?:fatalError|preconditionFailure)\('
+    included: '/platform/apple/Sources/'
+    match_kinds: [identifier]
+    severity: error

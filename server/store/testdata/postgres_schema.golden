@@ -1,0 +1,155 @@
+column chunks.bucket text not null
+column chunks.byte_size bigint not null
+column chunks.codec text not null
+column chunks.device_id text not null
+column chunks.duration_ms bigint not null
+column chunks.id text not null
+column chunks.object_key text not null
+column chunks.received_at timestamp with time zone not null default now()
+column chunks.seq integer not null
+column chunks.session_id text not null
+column chunks.sha256 bytea not null
+column chunks.started_at_ms bigint not null
+column devices.first_seen_at timestamp with time zone not null default now()
+column devices.id text not null
+column devices.last_seen_at timestamp with time zone not null default now()
+column earshot_migrations.applied_at bigint not null
+column earshot_migrations.checksum character not null
+column earshot_migrations.dirty smallint not null
+column earshot_migrations.name character varying not null
+column earshot_migrations.version bigint not null
+column preferred_transcripts.chunk_id text
+column preferred_transcripts.confidence double precision
+column preferred_transcripts.created_at timestamp with time zone
+column preferred_transcripts.engine_id text
+column preferred_transcripts.engine_version text
+column preferred_transcripts.id bigint
+column preferred_transcripts.language text
+column preferred_transcripts.model text
+column preferred_transcripts.priority integer
+column preferred_transcripts.text text
+column transcript_segments.confidence double precision not null default 0
+column transcript_segments.end_ms bigint not null
+column transcript_segments.idx integer not null
+column transcript_segments.speaker text not null default ''::text
+column transcript_segments.start_ms bigint not null
+column transcript_segments.text text not null
+column transcript_segments.transcript_id bigint not null
+column transcription_engines.config jsonb not null default '{}'::jsonb
+column transcription_engines.enabled boolean not null default true
+column transcription_engines.id text not null
+column transcription_engines.location text not null
+column transcription_engines.priority integer not null
+column transcription_jobs.attempts integer not null default 0
+column transcription_jobs.chunk_id text not null
+column transcription_jobs.created_at timestamp with time zone not null default now()
+column transcription_jobs.engine_id text not null
+column transcription_jobs.id bigint not null
+column transcription_jobs.last_error text not null default ''::text
+column transcription_jobs.locked_by text
+column transcription_jobs.locked_until timestamp with time zone
+column transcription_jobs.model text not null default ''::text
+column transcription_jobs.next_attempt_at timestamp with time zone not null default now()
+column transcription_jobs.status text not null default 'pending'::text
+column transcription_jobs.updated_at timestamp with time zone not null default now()
+column transcripts.chunk_id text not null
+column transcripts.confidence double precision not null default 0
+column transcripts.created_at timestamp with time zone not null default now()
+column transcripts.engine_id text not null
+column transcripts.engine_version text not null
+column transcripts.id bigint not null
+column transcripts.language text not null default ''::text
+column transcripts.model text not null default ''::text
+column transcripts.text text not null
+constraint chunks chunks_bucket_not_null NOT NULL bucket
+constraint chunks chunks_byte_size_check CHECK ((byte_size >= 0))
+constraint chunks chunks_byte_size_not_null NOT NULL byte_size
+constraint chunks chunks_codec_not_null NOT NULL codec
+constraint chunks chunks_device_id_fkey FOREIGN KEY (device_id) REFERENCES devices(id)
+constraint chunks chunks_device_id_not_null NOT NULL device_id
+constraint chunks chunks_duration_ms_check CHECK ((duration_ms >= 0))
+constraint chunks chunks_duration_ms_not_null NOT NULL duration_ms
+constraint chunks chunks_id_not_null NOT NULL id
+constraint chunks chunks_object_key_not_null NOT NULL object_key
+constraint chunks chunks_pkey PRIMARY KEY (id)
+constraint chunks chunks_received_at_not_null NOT NULL received_at
+constraint chunks chunks_seq_check CHECK ((seq >= 0))
+constraint chunks chunks_seq_not_null NOT NULL seq
+constraint chunks chunks_session_id_not_null NOT NULL session_id
+constraint chunks chunks_session_id_seq_key UNIQUE (session_id, seq)
+constraint chunks chunks_sha256_check CHECK ((octet_length(sha256) = 32))
+constraint chunks chunks_sha256_not_null NOT NULL sha256
+constraint chunks chunks_started_at_ms_check CHECK ((started_at_ms >= 0))
+constraint chunks chunks_started_at_ms_not_null NOT NULL started_at_ms
+constraint devices devices_first_seen_at_not_null NOT NULL first_seen_at
+constraint devices devices_id_not_null NOT NULL id
+constraint devices devices_last_seen_at_not_null NOT NULL last_seen_at
+constraint devices devices_pkey PRIMARY KEY (id)
+constraint earshot_migrations earshot_migrations_applied_at_not_null NOT NULL applied_at
+constraint earshot_migrations earshot_migrations_checksum_not_null NOT NULL checksum
+constraint earshot_migrations earshot_migrations_dirty_not_null NOT NULL dirty
+constraint earshot_migrations earshot_migrations_name_not_null NOT NULL name
+constraint earshot_migrations earshot_migrations_pkey PRIMARY KEY (version)
+constraint earshot_migrations earshot_migrations_version_not_null NOT NULL version
+constraint transcription_engines transcription_engines_config_not_null NOT NULL config
+constraint transcription_engines transcription_engines_enabled_not_null NOT NULL enabled
+constraint transcription_engines transcription_engines_id_not_null NOT NULL id
+constraint transcription_engines transcription_engines_location_check CHECK ((location = ANY (ARRAY['device'::text, 'server'::text])))
+constraint transcription_engines transcription_engines_location_not_null NOT NULL location
+constraint transcription_engines transcription_engines_pkey PRIMARY KEY (id)
+constraint transcription_engines transcription_engines_priority_not_null NOT NULL priority
+constraint transcription_jobs transcription_jobs_attempts_not_null NOT NULL attempts
+constraint transcription_jobs transcription_jobs_chunk_id_engine_id_model_key UNIQUE (chunk_id, engine_id, model)
+constraint transcription_jobs transcription_jobs_chunk_id_fkey FOREIGN KEY (chunk_id) REFERENCES chunks(id) ON DELETE CASCADE
+constraint transcription_jobs transcription_jobs_chunk_id_not_null NOT NULL chunk_id
+constraint transcription_jobs transcription_jobs_created_at_not_null NOT NULL created_at
+constraint transcription_jobs transcription_jobs_engine_id_fkey FOREIGN KEY (engine_id) REFERENCES transcription_engines(id)
+constraint transcription_jobs transcription_jobs_engine_id_not_null NOT NULL engine_id
+constraint transcription_jobs transcription_jobs_id_not_null NOT NULL id
+constraint transcription_jobs transcription_jobs_last_error_not_null NOT NULL last_error
+constraint transcription_jobs transcription_jobs_model_not_null NOT NULL model
+constraint transcription_jobs transcription_jobs_next_attempt_at_not_null NOT NULL next_attempt_at
+constraint transcription_jobs transcription_jobs_pkey PRIMARY KEY (id)
+constraint transcription_jobs transcription_jobs_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'done'::text, 'failed'::text])))
+constraint transcription_jobs transcription_jobs_status_not_null NOT NULL status
+constraint transcription_jobs transcription_jobs_updated_at_not_null NOT NULL updated_at
+constraint transcripts transcripts_chunk_id_engine_id_engine_version_model_key UNIQUE (chunk_id, engine_id, engine_version, model)
+constraint transcripts transcripts_chunk_id_fkey FOREIGN KEY (chunk_id) REFERENCES chunks(id) ON DELETE CASCADE
+constraint transcripts transcripts_chunk_id_not_null NOT NULL chunk_id
+constraint transcripts transcripts_confidence_not_null NOT NULL confidence
+constraint transcripts transcripts_created_at_not_null NOT NULL created_at
+constraint transcripts transcripts_engine_id_fkey FOREIGN KEY (engine_id) REFERENCES transcription_engines(id)
+constraint transcripts transcripts_engine_id_not_null NOT NULL engine_id
+constraint transcripts transcripts_engine_version_not_null NOT NULL engine_version
+constraint transcripts transcripts_id_not_null NOT NULL id
+constraint transcripts transcripts_language_not_null NOT NULL language
+constraint transcripts transcripts_model_not_null NOT NULL model
+constraint transcripts transcripts_pkey PRIMARY KEY (id)
+constraint transcripts transcripts_text_not_null NOT NULL text
+constraint transcript_segments transcript_segments_confidence_not_null NOT NULL confidence
+constraint transcript_segments transcript_segments_end_ms_not_null NOT NULL end_ms
+constraint transcript_segments transcript_segments_idx_check CHECK ((idx >= 0))
+constraint transcript_segments transcript_segments_idx_not_null NOT NULL idx
+constraint transcript_segments transcript_segments_pkey PRIMARY KEY (transcript_id, idx)
+constraint transcript_segments transcript_segments_speaker_not_null NOT NULL speaker
+constraint transcript_segments transcript_segments_start_ms_not_null NOT NULL start_ms
+constraint transcript_segments transcript_segments_text_not_null NOT NULL text
+constraint transcript_segments transcript_segments_transcript_id_fkey FOREIGN KEY (transcript_id) REFERENCES transcripts(id) ON DELETE CASCADE
+constraint transcript_segments transcript_segments_transcript_id_not_null NOT NULL transcript_id
+index CREATE INDEX chunks_device_started ON public.chunks USING btree (device_id, started_at_ms)
+index CREATE UNIQUE INDEX chunks_pkey ON public.chunks USING btree (id)
+index CREATE UNIQUE INDEX chunks_session_id_seq_key ON public.chunks USING btree (session_id, seq)
+index CREATE INDEX chunks_started ON public.chunks USING btree (started_at_ms)
+index CREATE UNIQUE INDEX devices_pkey ON public.devices USING btree (id)
+index CREATE UNIQUE INDEX earshot_migrations_pkey ON public.earshot_migrations USING btree (version)
+index CREATE UNIQUE INDEX transcript_segments_pkey ON public.transcript_segments USING btree (transcript_id, idx)
+index CREATE INDEX transcript_segments_search ON public.transcript_segments USING gin (to_tsvector('simple'::regconfig, text))
+index CREATE UNIQUE INDEX transcription_engines_pkey ON public.transcription_engines USING btree (id)
+index CREATE UNIQUE INDEX transcription_jobs_chunk_id_engine_id_model_key ON public.transcription_jobs USING btree (chunk_id, engine_id, model)
+index CREATE INDEX transcription_jobs_due ON public.transcription_jobs USING btree (next_attempt_at) WHERE (status = 'pending'::text)
+index CREATE INDEX transcription_jobs_lease ON public.transcription_jobs USING btree (locked_until) WHERE (status = 'running'::text)
+index CREATE UNIQUE INDEX transcription_jobs_pkey ON public.transcription_jobs USING btree (id)
+index CREATE UNIQUE INDEX transcripts_chunk_id_engine_id_engine_version_model_key ON public.transcripts USING btree (chunk_id, engine_id, engine_version, model)
+index CREATE INDEX transcripts_engine ON public.transcripts USING btree (engine_id)
+index CREATE UNIQUE INDEX transcripts_pkey ON public.transcripts USING btree (id)
+view preferred_transcripts  SELECT DISTINCT ON (t.chunk_id) t.id, t.chunk_id, t.engine_id, t.engine_version, t.model, t.language, t.text, t.confidence, t.created_at, e.priority FROM (transcripts t JOIN transcription_engines e ON ((e.id = t.engine_id))) WHERE e.enabled ORDER BY t.chunk_id, e.priority, t.created_at DESC, t.id DESC;

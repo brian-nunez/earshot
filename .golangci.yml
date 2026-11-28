@@ -1,0 +1,294 @@
+version: "2"
+
+# Layer rules here are the first line of enforcement. The AST test in
+# internal/archtest/boundary_test.go enforces the same dependency graph,
+# plus the rules depguard cannot express: every package registered in a
+# layer, cgo only under native/, no wall-clock reads in the core, and a
+# gomobile-compatible binding surface.
+
+run:
+  timeout: 5m
+  build-tags:
+    - integration
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - depguard
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - gocritic
+    - gosec
+    - intrange
+    - misspell
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - perfsprint
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - thelper
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - whitespace
+  settings:
+    staticcheck:
+      checks:
+        - all
+    misspell:
+      locale: US
+    depguard:
+      rules:
+        # cgo packages import unsafe implicitly, so native/ is exempt. It is
+        # the only layer allowed to use cgo (internal/archtest enforces that).
+        no-unsafe:
+          files:
+            - "!**/native/**"
+          deny:
+            - pkg: unsafe
+              desc: unsafe is forbidden outside native/
+
+        # Every non-test file outside the entry points.
+        library:
+          files:
+            - "!$test"
+            - "!**/server/cmd/**"
+            - "!**/transcribetest/**"
+          deny:
+            - pkg: os/exec
+              desc: earshot never starts processes
+            - pkg: flag
+              desc: flags belong to cmd/ entry points
+            - pkg: log
+              desc: report events through port.Events or return errors
+            - pkg: math/rand
+              desc: use crypto/rand
+            - pkg: math/rand/v2
+              desc: use crypto/rand
+            - pkg: testing
+              desc: testing belongs in _test.go files and conformance suites
+            - pkg: golang.org/x/mobile
+              desc: gomobile is a build tool; bind/ packages export plain Go types
+            - pkg: reflect
+              desc: write the types out; reflection hides them from review and the surface checks
+
+        # api/: the wire contract shared by devices and the server.
+        api:
+          list-mode: strict
+          files:
+            - "**/api/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/api/
+          deny:
+            - pkg: os
+              desc: the wire contract does no I/O
+
+        # core/: pure domain logic behind ports.
+        core:
+          list-mode: strict
+          files:
+            - "**/core/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/api/
+            - github.com/brian-nunez/earshot/core/
+          deny:
+            - pkg: os
+              desc: the core reaches the file system through port.Spool
+            - pkg: io/fs
+              desc: the core reaches the file system through port.Spool
+            - pkg: path/filepath
+              desc: the core never builds file paths
+            - pkg: net
+              desc: the core reaches the network through port.Uploader
+            - pkg: database/sql
+              desc: the core reaches storage through port.Index
+            - pkg: syscall
+              desc: the core is platform independent
+            - pkg: runtime/cgo
+              desc: cgo belongs in native/
+
+        # driver/: pure-Go implementations of core ports.
+        driver:
+          list-mode: strict
+          files:
+            - "**/driver/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/api/
+            - github.com/brian-nunez/earshot/core/domain
+            - github.com/brian-nunez/earshot/core/port
+            - github.com/brian-nunez/earshot/core/audio
+            - github.com/brian-nunez/earshot/driver/
+            - github.com/brian-nunez/bkit/rdb
+          deny:
+            - pkg: github.com/brian-nunez/earshot/adapter
+              desc: drivers never depend on the adapter
+            - pkg: github.com/brian-nunez/earshot/bind
+              desc: drivers never depend on a binding
+
+        # native/: the only Go packages that may use cgo.
+        native:
+          list-mode: strict
+          files:
+            - "**/native/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/api/
+            - github.com/brian-nunez/earshot/core/domain
+            - github.com/brian-nunez/earshot/core/port
+            - github.com/brian-nunez/earshot/native/
+
+        # adapter/: wires the core to drivers and flattens it for bindings.
+        adapter:
+          list-mode: strict
+          files:
+            - "**/adapter/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/api/
+            - github.com/brian-nunez/earshot/core/
+            - github.com/brian-nunez/earshot/driver/
+            - github.com/brian-nunez/earshot/native/
+            - github.com/brian-nunez/earshot/adapter/
+
+        # bind/<os>: gomobile entry points. They reach the app only through
+        # adapter/host.
+        bind:
+          list-mode: strict
+          files:
+            - "**/bind/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/adapter/host
+
+        # server/: the ingest and transcription service.
+        server:
+          list-mode: strict
+          files:
+            - "**/server/**"
+          allow:
+            - $gostd
+            - github.com/brian-nunez/earshot/api/
+            - github.com/brian-nunez/earshot/server/
+            - github.com/brian-nunez/bkit/
+    exhaustive:
+      default-signifies-exhaustive: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^http\.(DefaultClient|Get|Post|PostForm|Head)$'
+          msg: use an explicit *http.Client with a timeout
+        - pattern: '^time\.Sleep$'
+          msg: use a context-aware timer (select on ctx.Done() and time.NewTimer)
+        - pattern: '^(fmt\.Print(f|ln)?|print|println)$'
+          msg: earshot packages never write to stdout; return values or emit events
+        - pattern: '^os\.(Exit|Stdout|Stderr|Stdin)$'
+          msg: only cmd/ entry points touch the process and its standard streams
+    nilnil:
+      checked-types:
+        - chan
+        - func
+        - iface
+        - ptr
+        - uintptr
+        - unsafeptr
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unreachable-code
+        - name: var-declaration
+        - name: var-naming
+  exclusions:
+    # No generated Go is tracked; a "Code generated" header must not silence lint.
+    generated: disable
+    presets:
+      - std-error-handling
+    paths:
+      - vendor
+      - .tools
+      - platform/apple
+      - platform/android
+    rules:
+      # Tests use temp files with test permissions, httptest servers, and
+      # real timers to observe expiry.
+      - path: '(_test\.go$|/transcribetest/)'
+        linters:
+          - forbidigo
+          - gosec
+          - noctx
+      # Tests start their own root contexts and stub interfaces with zero
+      # values.
+      - path: '_test\.go$'
+        linters:
+          - contextcheck
+          - nilnil
+          - rowserrcheck
+          - sqlclosecheck
+      - path: '_test\.go$'
+        linters:
+          - errorlint
+        text: 'comparing with [!=]= will fail on wrapped errors'
+      # Conformance cases are subtest bodies called from t.Run closures, so
+      # failures report the case's own line.
+      - path: '/transcribetest/'
+        linters:
+          - thelper
+      # Entry points own the process: flags, exit codes, and stderr.
+      - path: 'server/cmd/'
+        linters:
+          - forbidigo
+        text: 'os\.(Exit|Stderr|Stdout)'
+
+formatters:
+  enable:
+    - gofmt
+    - gofumpt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      local-prefixes:
+        - github.com/brian-nunez/earshot
+  exclusions:
+    # No generated Go is tracked; a "Code generated" header must not silence lint.
+    generated: disable
+    paths:
+      - vendor
+      - .tools
+      - platform/apple
+      - platform/android
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

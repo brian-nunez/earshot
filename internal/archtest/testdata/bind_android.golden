@@ -1,0 +1,17 @@
+func (*Engine) AudioFocusGained() error
+func (*Engine) AudioFocusLost() error
+func (*Engine) Close() error
+func (*Engine) PushPCM(pcm []byte) error
+func (*Engine) RegisterTranscriber(t Transcriber) error
+func (*Engine) Search(query string, limit int) (string, error)
+func (*Engine) SetSharing(enabled bool) error
+func (*Engine) Start() error
+func (*Engine) Stop() error
+func NewEngine(configJSON string, h Host) (*Engine, error)
+type Engine struct
+type Host interface
+  OnEvent(eventJSON string)
+type Transcriber interface
+  EngineID() string
+  EngineVersion() string
+  TranscribeWAV(path string) (string, error)

@@ -1,0 +1,162 @@
+name: CI
+
+# Every pull request check, for every language. Each job runs the same make
+# target a developer runs locally, through the pinned tools in
+# make/development.mk, then fails if the checks changed the working tree.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  go:
+    name: Go format, lint, vet, security, and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Cache pinned tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/golangci-lint-*
+            .tools/govulncheck-*
+            .tools/deadcode-*
+            .tools/gremlins-*
+          key: tools-go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/tools.sh', 'make/development.mk') }}
+
+      - name: Run the Go checks
+        run: make --no-print-directory doctor go-check
+
+      - name: Fail on a changed working tree
+        run: make --no-print-directory clean-tree
+
+  integration:
+    name: Integration tests (Postgres and MinIO)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Run integration tests
+        run: make --no-print-directory test-integration
+
+  apple-linux:
+    name: Swift format, lint, and tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache pinned tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools/swiftlint-*
+          key: tools-swift-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/tools.sh', 'make/development.mk') }}
+
+      - name: Run the Swift checks
+        run: make --no-print-directory -C platform/apple check
+
+      - name: Fail on a changed working tree
+        run: make --no-print-directory clean-tree
+
+  apple-macos:
+    name: Swift bridge against the generated framework (macOS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Select the Xcode that ships the pinned Swift
+        run: scripts/select-xcode.sh "$(make -s --no-print-directory print-swift-version)"
+
+      - name: Build the xcframework and check every Swift target
+        run: make --no-print-directory apple-bind-check
+
+      - name: Build the bridge for the iOS Simulator
+        working-directory: platform/apple
+        run: xcodebuild build -scheme EarshotGoBinding -destination 'generic/platform=iOS Simulator' -quiet
+
+      - name: Fail on a changed working tree
+        run: make --no-print-directory clean-tree
+
+  android:
+    name: Kotlin format, lint, Android Lint, and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Read pinned JDK version
+        id: pins
+        run: echo "java=$(make -s --no-print-directory print-java-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.pins.outputs.java }}
+
+      - name: Cache the pinned Android SDK
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools/android-sdk-*
+          key: android-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('make/development.mk', 'scripts/tools.sh') }}
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-${{ runner.os }}-${{ hashFiles('platform/android/gradle/**', 'platform/android/**/*.gradle.kts') }}
+
+      - name: Run the Android checks
+        run: make --no-print-directory android-check
+
+      - name: Fail on a changed working tree
+        run: make --no-print-directory clean-tree

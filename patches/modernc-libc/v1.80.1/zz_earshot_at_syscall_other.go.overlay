@@ -1,0 +1,15 @@
+// Copyright 2024 The Libc Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+//go:build linux && (arm64 || loong64 || ppc64le || s390x || riscv64 || 386 || arm)
+
+package libc // import "modernc.org/libc"
+
+import "golang.org/x/sys/unix"
+
+// atSyscall6 passes syscalls through unchanged. These architectures either
+// have no legacy path syscalls (arm64) or are not remapped yet.
+func atSyscall6(n, a, b, c, d, e, f uintptr) (uintptr, uintptr, unix.Errno) {
+	return unix.Syscall6(n, a, b, c, d, e, f)
+}
