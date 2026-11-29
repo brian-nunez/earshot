@@ -1,0 +1,7 @@
+[
+  {"kind": "chunk_saved", "chunk_id": "01HZX3J8Y2B4C6D8E0F2G4H6J8-00000000", "message": "", "at_ms": 1700000000000},
+  {"kind": "chunk_uploaded", "chunk_id": "01HZX3J8Y2B4C6D8E0F2G4H6J8-00000000", "message": "", "at_ms": 1700000001000},
+  {"kind": "chunk_deleted", "chunk_id": "01HZX3J8Y2B4C6D8E0F2G4H6J8-00000000", "message": "", "at_ms": 1700000002000},
+  {"kind": "transcript_saved", "chunk_id": "01HZX3J8Y2B4C6D8E0F2G4H6J8-00000000", "message": "device.apple.speech", "at_ms": 1700000003000},
+  {"kind": "error", "chunk_id": "", "message": "upload failed", "at_ms": 1700000004000}
+]

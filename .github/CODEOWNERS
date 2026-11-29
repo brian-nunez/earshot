@@ -1,0 +1,44 @@
+# Default owner for everything.
+*                                                       @brian-nunez
+
+# Deterministic guardrails need explicit maintainer review. Keep this list in
+# step with is_guardrail_file in scripts/guardrail-check.sh.
+/.golangci.yml                                          @brian-nunez
+/.swiftlint.yml                                         @brian-nunez
+/.swift-format                                          @brian-nunez
+/.commitlintrc.json                                     @brian-nunez
+/.gitignore                                             @brian-nunez
+/go.mod                                                 @brian-nunez
+/AGENTS.md                                              @brian-nunez
+/CLAUDE.md                                              @brian-nunez
+Makefile                                                @brian-nunez
+/make/                                                  @brian-nunez
+/scripts/                                               @brian-nunez
+/.github/                                               @brian-nunez
+/internal/archtest/                                     @brian-nunez
+/driver/transcribe/transcribetest/                      @brian-nunez
+/driver/sqlite/testdata/                                @brian-nunez
+/patches/                                               @brian-nunez
+/contract/                                              @brian-nunez
+/server/store/migrations/                               @brian-nunez
+/server/store/testdata/                                 @brian-nunez
+/platform/apple/Package.swift                           @brian-nunez
+/platform/apple/Tests/ArchitectureTests/                @brian-nunez
+/platform/android/*.gradle.kts                          @brian-nunez
+/platform/android/*/build.gradle.kts                    @brian-nunez
+/platform/android/gradle/                               @brian-nunez
+/platform/android/gradle.properties                     @brian-nunez
+/platform/android/gradlew                               @brian-nunez
+/platform/android/gradlew.bat                           @brian-nunez
+/platform/android/config/                               @brian-nunez
+/platform/android/architecture/                         @brian-nunez
+/platform/android/scripts/                              @brian-nunez
+/platform/android/*/src/test/resources/robolectric.properties @brian-nunez
+/platform/android/**/lint.xml                           @brian-nunez
+
+# Nested tool configs override the root ones for files beneath them.
+.editorconfig                                           @brian-nunez
+.swift-format                                           @brian-nunez
+.swiftlint.yml                                          @brian-nunez
+.golangci.yml                                           @brian-nunez
+.golangci.yaml                                          @brian-nunez

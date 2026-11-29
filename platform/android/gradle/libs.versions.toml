@@ -1,0 +1,33 @@
+# Build tool and library pins for the Android bridge. Android SDK, NDK, and
+# JDK versions live in make/development.mk at the repository root.
+# Changing a version here also regenerates gradle/verification-metadata.xml.
+
+[versions]
+agp = "9.5.3"
+kotlin = "2.4.21"
+detekt = "1.23.8"
+ktlintGradle = "14.2.0"
+ktlintCli = "1.8.0"
+junit = "4.13.2"
+robolectric = "4.18.1"
+# Robolectric's Android framework jar for SDK 36. Resolved by Gradle so
+# dependency verification covers it and tests run offline.
+robolectricAndroidAll = "16-robolectric-13921718-2-i7"
+# Instrumented-test stack for the emulator smoke test.
+androidxTestCore = "1.7.0"
+androidxTestRunner = "1.7.0"
+androidxTestExtJunit = "1.3.0"
+
+[libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectricAndroidAll = { module = "org.robolectric:android-all-instrumented", version.ref = "robolectricAndroidAll" }
+androidxTestCore = { module = "androidx.test:core", version.ref = "androidxTestCore" }
+androidxTestRunner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidxTestExtJunit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }

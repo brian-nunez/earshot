@@ -1,0 +1,47 @@
+# Overrides on top of detekt's default rule set (buildUponDefaultConfig).
+# Any finding fails the build. There is no baseline.
+
+config:
+  validation: true
+  warningsAsErrors: true
+
+build:
+  maxIssues: 0
+
+style:
+  ForbiddenImport:
+    active: true
+    imports:
+      - value: 'com.briannunez.earshot.bind.*'
+        reason: 'Only the :bridge module main sources may touch gomobile-generated types. App code uses :bridge-api.'
+    excludes:
+      - '**/bridge/src/main/**'
+  # ForbiddenMethodCall needs type resolution. detekt 1.23.8 cannot read
+  # Kotlin 2.4 stdlib metadata, so this rule finds nothing until detekt 2 is
+  # stable. ImportBoundaryTest enforces the println ban in the meantime.
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'kotlin.io.print'
+        reason: 'Library code never prints. Report through EngineEventSink or exceptions.'
+      - value: 'kotlin.io.println'
+        reason: 'Library code never prints. Report through EngineEventSink or exceptions.'
+  ForbiddenComment:
+    active: true
+  MaxLineLength:
+    active: true
+    maxLineLength: 140
+  UnusedImports:
+    active: true
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+    # Generated gomobile methods declare `throws Exception`. nativeCall is
+    # the single place that catches it and rethrows EngineException.
+    excludes:
+      - '**/bridge/src/main/kotlin/com/briannunez/earshot/bridge/NativeCall.kt'

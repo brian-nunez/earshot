@@ -1,0 +1,9 @@
+{
+  "language": "en",
+  "model": "on-device-1",
+  "text": "meet at the cafe at noon",
+  "segments": [
+    {"start_ms": 0, "end_ms": 800, "text": "meet at the cafe", "confidence": 0.9},
+    {"start_ms": 1200, "end_ms": 2400, "text": "at noon", "confidence": 0.75}
+  ]
+}

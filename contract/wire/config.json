@@ -1,0 +1,9 @@
+{
+  "data_dir": "/var/mobile/earshot",
+  "device_id": "device-1",
+  "server_url": "https://earshot.example.com",
+  "auth_token": "token-123",
+  "sample_rate": 16000,
+  "channels": 1,
+  "sharing": true
+}
